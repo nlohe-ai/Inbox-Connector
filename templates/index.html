@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inbox Connector - AI Email Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .error-box {
+            background: #fee;
+            border: 2px solid #fcc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .error-box h3 {
+            color: #c33;
+            margin-bottom: 10px;
+        }
+
+        .error-box ul {
+            list-style-position: inside;
+            color: #c33;
+        }
+
+        .step {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .step h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .step-number {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .summary-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .summary-card .label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .export-buttons button {
+            flex: 1;
+        }
+
+        #resultsContainer {
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .category-professional {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .category-personal {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .category-commercial {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Inbox Connector</h1>
+            <p class="subtitle">AI-Powered Email Classifier using Claude</p>
+        </header>
+
+        <div class="content">
+            {% if config_errors %}
+            <div class="error-box">
+                <h3>Configuration Errors</h3>
+                <ul>
+                    {% for error in config_errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+                <p style="margin-top: 10px;">Please fix these errors before proceeding.</p>
+            </div>
+            {% endif %}
+
+            <!-- Step 1: Authenticate -->
+            <div class="step">
+                <h2><span class="step-number">1</span>Authenticate with Gmail</h2>
+                <p>Connect to your Gmail account to fetch emails.</p>
+                <button id="authBtn" onclick="authenticate()" {% if config_errors %}disabled{% endif %}>
+                    Authenticate with Gmail
+                </button>
+                <div id="authStatus"></div>
+            </div>
+
+            <!-- Step 2: Fetch Emails -->
+            <div class="step">
+                <h2><span class="step-number">2</span>Fetch Emails</h2>
+                <p>Choose how many recent emails to fetch and classify.</p>
+
+                <div class="form-group">
+                    <label for="maxEmails">Maximum emails to fetch:</label>
+                    <input type="number" id="maxEmails" min="1" max="100" value="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="daysBack">Days to look back:</label>
+                    <input type="number" id="daysBack" min="1" max="30" value="7">
+                </div>
+
+                <button id="fetchBtn" onclick="fetchEmails()" disabled>
+                    Fetch Emails
+                </button>
+                <div id="fetchStatus"></div>
+            </div>
+
+            <!-- Step 3: Classify -->
+            <div class="step">
+                <h2><span class="step-number">3</span>Classify Emails</h2>
+                <p>Use AI to automatically categorize your emails.</p>
+
+                <button id="classifyBtn" onclick="classifyEmails()" disabled>
+                    Classify with AI
+                </button>
+                <div id="classifyStatus"></div>
+
+                <div id="summaryContainer"></div>
+            </div>
+
+            <!-- Step 4: Export -->
+            <div class="step">
+                <h2><span class="step-number">4</span>Export Results</h2>
+                <p>Download your classified emails as CSV or JSON.</p>
+
+                <div class="export-buttons">
+                    <button id="exportCsvBtn" onclick="exportCsv()" disabled>
+                        Export as CSV
+                    </button>
+                    <button id="exportJsonBtn" onclick="exportJson()" disabled>
+                        Export as JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let fetchedEmails = [];
+        let classifiedEmails = [];
+
+        async function authenticate() {
+            const btn = document.getElementById('authBtn');
+            const status = document.getElementById('authStatus');
+
+            btn.disabled = true;
+            status.innerHTML = '<div class="status-message info">Authenticating... <span class="loading"></span></div>';
+
+            try {
+                const response = await fetch('/api/authenticate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    status.innerHTML = `<div class="status-message success">✓ ${data.message}<br>Email: ${data.email}</div>`;
+                    document.getElementById('fetchBtn').disabled = false;
+                } else {
+                    status.innerHTML = `<div class="status-message error">✗ ${data.message}</div>`;
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                status.innerHTML = `<div class="status-message error">✗ Error: ${error.message}</div>`;
+                btn.disabled = false;
+            }
+        }
+
+        async function fetchEmails() {
+            const btn = document.getElementById('fetchBtn');
+            const status = document.getElementById('fetchStatus');
+            const maxEmails = document.getElementById('maxEmails').value;
+            const daysBack = document.getElementById('daysBack').value;
+
+            btn.disabled = true;
+            status.innerHTML = '<div class="status-message info">Fetching emails... <span class="loading"></span></div>';
+
+            try {
+                const response = await fetch('/api/fetch-emails', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({max_emails: maxEmails, days_back: daysBack})
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    fetchedEmails = data.emails;
+                    status.innerHTML = `<div class="status-message success">✓ Fetched ${data.count} emails</div>`;
+                    document.getElementById('classifyBtn').disabled = false;
+                } else {
+                    status.innerHTML = `<div class="status-message error">✗ ${data.message}</div>`;
+                }
+            } catch (error) {
+                status.innerHTML = `<div class="status-message error">✗ Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function classifyEmails() {
+            const btn = document.getElementById('classifyBtn');
+            const status = document.getElementById('classifyStatus');
+
+            btn.disabled = true;
+            status.innerHTML = '<div class="status-message info">Classifying emails with AI... This may take a moment. <span class="loading"></span></div>';
+
+            try {
+                const response = await fetch('/api/classify', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({emails: fetchedEmails})
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    classifiedEmails = data.classified_emails;
+                    status.innerHTML = `<div class="status-message success">✓ ${data.message}</div>`;
+
+                    displaySummary(data.summary);
+                    displayResults(classifiedEmails);
+
+                    document.getElementById('exportCsvBtn').disabled = false;
+                    document.getElementById('exportJsonBtn').disabled = false;
+                } else {
+                    status.innerHTML = `<div class="status-message error">✗ ${data.message}</div>`;
+                }
+            } catch (error) {
+                status.innerHTML = `<div class="status-message error">✗ Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function displaySummary(summary) {
+            const container = document.getElementById('summaryContainer');
+            container.innerHTML = `
+                <div class="summary">
+                    <div class="summary-card">
+                        <div class="number">${summary.total}</div>
+                        <div class="label">Total Emails</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number">${summary.by_category.Professional || 0}</div>
+                        <div class="label">Professional</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number">${summary.by_category.Personal || 0}</div>
+                        <div class="label">Personal</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number">${summary.by_category.Commercial || 0}</div>
+                        <div class="label">Commercial</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayResults(emails) {
+            const container = document.getElementById('resultsContainer');
+
+            let html = '<h2 style="margin-top: 30px;">Classification Results</h2>';
+            html += '<table><thead><tr><th>Subject</th><th>From</th><th>Category</th><th>Reasoning</th></tr></thead><tbody>';
+
+            emails.forEach(email => {
+                const category = email.category.toLowerCase();
+                html += `
+                    <tr>
+                        <td>${escapeHtml(email.subject)}</td>
+                        <td>${escapeHtml(email.from)}</td>
+                        <td><span class="category-badge category-${category}">${email.category}</span></td>
+                        <td>${escapeHtml(email.reasoning)}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        async function exportCsv() {
+            await exportData('/api/export/csv');
+        }
+
+        async function exportJson() {
+            await exportData('/api/export/json');
+        }
+
+        async function exportData(endpoint) {
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({classified_emails: classifiedEmails})
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = response.headers.get('content-disposition').split('filename=')[1].replace(/"/g, '');
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                } else {
+                    alert('Export failed');
+                }
+            } catch (error) {
+                alert('Export error: ' + error.message);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
